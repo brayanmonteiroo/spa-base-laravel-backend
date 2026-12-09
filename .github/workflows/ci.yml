@@ -12,7 +12,7 @@ on:
 
 jobs:
   ci:
-    name: Lint & Test
+    name: Audit, lint & test
     runs-on: ubuntu-latest
 
     services:

@@ -125,7 +125,7 @@ docker/
 - PostgreSQL 18
 - Redis (cache, fila, Horizon)
 - Laravel Horizon
-- Xdebug no `php-fpm` / `workspace` (opcional via `.env`)
+- Xdebug **off** por padrão. O `workspace` nunca instala Xdebug (Pest/CI). No `php-fpm`, ligue via `.env` (`XDEBUG_ENABLED=true`, `XDEBUG_MODE=debug`) e rebuild se for depurar.
 
 ## Autenticação Sanctum SPA
 
@@ -178,9 +178,10 @@ Scripts Composer:
 
 | Script | O que faz |
 |--------|-----------|
+| `composer security` | `composer audit --abandoned=ignore` (advisories) |
 | `composer lint` | `pint --test` (não altera arquivos) |
 | `composer test` | limpa config + Pest |
-| `composer ci` | `lint` + `test` |
+| `composer ci` | `security` + `lint` + `test` |
 
 ### GitHub Actions
 
@@ -190,18 +191,21 @@ Workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml): em push/PR para
 
 ## Banco de testes
 
-Os Feature tests usam **Postgres** (mesmo motor da aplicação), em um database **isolado**:
+Os Feature tests usam **Postgres** (mesmo motor da aplicação), em um database **isolado** — nunca o banco da app:
 
-| Uso | Database | Credenciais |
-|-----|----------|-------------|
-| App (browser / `artisan migrate`) | `spa_base` | `laravel` / `secret` |
-| Pest / `php artisan test` | `spa_base_test` | mesmas |
+| Uso | Database | Credenciais | Drivers |
+|-----|----------|-------------|---------|
+| App (browser / `artisan migrate`) | `spa_base` | `laravel` / `secret` | Redis / session / queue da app |
+| Pest / `composer ci` / `php artisan test` | `spa_base_test` | mesmas | `session=array`, `cache=array`, `queue=sync`, `mail=array` |
 
 Configuração:
 
-- [`phpunit.xml`](phpunit.xml) força `DB_DATABASE=spa_base_test` (via `<server>`, para vencer o `env_file` do Docker)
-- [`.env.testing`](.env.testing) espelha as mesmas `DB_*` para `artisan --env=testing`
-- `RefreshDatabase` nos Feature limpa **somente** `spa_base_test`
+- [`phpunit.xml`](phpunit.xml) força `DB_DATABASE=spa_base_test` e `APP_ENV=testing` (via `<server>`, para vencer o `env_file` do Docker). `DB_HOST=postgres` com `force="false"` — no GitHub Actions vence `DB_HOST=127.0.0.1`.
+- [`.env.testing`](.env.testing) (versionado) espelha as mesmas `DB_*` + isolamento de sessão/cache/fila para `artisan --env=testing`.
+- `RefreshDatabase` nos Feature limpa **somente** `spa_base_test`.
+- O teste `DatabaseIsolationTest` falha se o Pest apontar para `spa_base` ou sair de `APP_ENV=testing`.
+
+Gate local idêntico ao GitHub: `docker compose -f compose.dev.yaml exec workspace composer ci`.
 
 Não use `migrate:fresh` no `.env` de desenvolvimento achando que está “só testando” — isso afeta `spa_base` e a sessão da app.
 

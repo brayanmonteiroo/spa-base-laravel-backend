@@ -61,7 +61,11 @@
         "lint": [
             "@php vendor/bin/pint --test"
         ],
+        "security": [
+            "@composer audit --abandoned=ignore"
+        ],
         "ci": [
+            "@security",
             "@lint",
             "@test"
         ],
