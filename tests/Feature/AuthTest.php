@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Notification;
+use OwenIt\Auditing\Models\Audit;
 
 function spaHeaders(): array
 {
@@ -73,6 +74,7 @@ it('rejeita credenciais de login inválidas', function (): void {
 
 it('faz logout do usuário autenticado', function (): void {
     $user = User::factory()->create();
+    $auditsBefore = Audit::query()->count();
 
     $this->withoutMiddleware(ValidateCsrfToken::class)
         ->actingAs($user)
@@ -82,6 +84,16 @@ it('faz logout do usuário autenticado', function (): void {
         ->assertJsonPath('message', 'Logged out.');
 
     $this->assertGuest('web');
+
+    expect(Audit::query()->count())->toBe($auditsBefore)
+        ->and(
+            Audit::query()
+                ->where('auditable_type', User::class)
+                ->where('auditable_id', $user->id)
+                ->where('event', 'updated')
+                ->where('url', 'like', '%/api/logout')
+                ->exists()
+        )->toBeFalse();
 });
 
 it('envia link de redefinição de senha', function (): void {

@@ -108,7 +108,11 @@ return [
     |
     */
 
-    'empty_values' => true,
+    /*
+     | Não gravar auditoria quando old/new ficam vazios (ex.: logout ciclando
+     | remember_token, que está em auditExclude e não deve poluir o histórico).
+     */
+    'empty_values' => false,
     'allowed_empty_values' => [
         'retrieved',
     ],

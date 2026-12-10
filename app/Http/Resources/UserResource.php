@@ -20,6 +20,8 @@ final class UserResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $this->resource->loadMissing(['roles.permissions', 'permissions']);
+
         return [
             'id' => $this->id,
             'name' => $this->name,

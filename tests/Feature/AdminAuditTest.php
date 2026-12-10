@@ -65,7 +65,9 @@ it('lista auditorias para um administrador', function (): void {
 });
 
 it('mostra detalhes de auditoria para um administrador', function (): void {
-    $admin = User::factory()->admin()->create();
+    $admin = User::factory()->admin()->create([
+        'name' => 'Admin Original',
+    ]);
 
     $this->actingAs($admin)
         ->putJson("/api/admin/users/{$admin->id}", [
@@ -75,13 +77,24 @@ it('mostra detalhes de auditoria para um administrador', function (): void {
         ])
         ->assertOk();
 
-    $auditId = Audit::query()->latest('id')->value('id');
+    $audit = Audit::query()
+        ->where('auditable_type', User::class)
+        ->where('auditable_id', $admin->id)
+        ->where('event', 'updated')
+        ->latest('id')
+        ->first();
 
-    expect($auditId)->not->toBeNull();
+    expect($audit)->not->toBeNull()
+        ->and($audit?->old_values)->toMatchArray(['name' => 'Admin Original'])
+        ->and($audit?->new_values)->toMatchArray(['name' => 'Admin Detail Audit']);
 
     $this->actingAs($admin)
-        ->getJson("/api/admin/audits/{$auditId}")
+        ->getJson("/api/admin/audits/{$audit?->id}")
         ->assertOk()
+        ->assertJsonPath('data.event', 'updated')
+        ->assertJsonPath('data.event_label', 'Atualizado')
+        ->assertJsonPath('data.old_values.name', 'Admin Original')
+        ->assertJsonPath('data.new_values.name', 'Admin Detail Audit')
         ->assertJsonStructure([
             'data' => [
                 'id',

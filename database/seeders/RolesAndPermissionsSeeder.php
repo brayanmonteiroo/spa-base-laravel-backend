@@ -7,6 +7,7 @@ namespace Database\Seeders;
 use App\Enums\PermissionName;
 use App\Enums\RoleName;
 use App\Models\Role;
+use App\Support\AdminPermissionSync;
 use Illuminate\Database\Seeder;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
@@ -24,10 +25,7 @@ final class RolesAndPermissionsSeeder extends Seeder
             Permission::findOrCreate($permission, 'web');
         }
 
-        app()[PermissionRegistrar::class]->forgetCachedPermissions();
-
-        $admin = Role::findOrCreate(RoleName::Admin->value, 'web');
-        $admin->syncPermissions(Permission::query()->where('guard_name', 'web')->get());
+        AdminPermissionSync::syncAll();
 
         $user = Role::findOrCreate(RoleName::User->value, 'web');
         $user->syncPermissions([
