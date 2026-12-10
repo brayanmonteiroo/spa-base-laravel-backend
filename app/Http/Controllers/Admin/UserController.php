@@ -11,6 +11,7 @@ use App\Http\Requests\Admin\UpdateUserRequest;
 use App\Http\Resources\UserListResource;
 use App\Http\Resources\UserResource;
 use App\Models\User;
+use App\Support\StablePaginationOrder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
@@ -43,7 +44,11 @@ final class UserController extends Controller
                 is_string($role) && $role !== '',
                 fn ($query) => $query->role($role),
             )
-            ->orderBy($request->sortColumn(), $request->sortDirection())
+            ->tap(fn ($query) => StablePaginationOrder::apply(
+                $query,
+                $request->sortColumn(),
+                $request->sortDirection(),
+            ))
             ->paginate($request->perPage());
 
         return UserListResource::collection($users);

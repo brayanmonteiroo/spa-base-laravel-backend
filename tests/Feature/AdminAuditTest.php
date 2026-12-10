@@ -232,6 +232,26 @@ it('ordena auditorias por data de criação ascendente', function (): void {
     expect($dates)->toBe(collect($dates)->sort()->values()->all());
 });
 
+it('usa created_at descendente como ordenação padrão de auditorias', function (): void {
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)
+        ->putJson("/api/admin/users/{$admin->id}", [
+            'name' => 'Admin Audit Default Sort',
+            'email' => $admin->email,
+            'roles' => [RoleName::Admin->value],
+        ])
+        ->assertOk();
+
+    $dates = $this->actingAs($admin)
+        ->getJson('/api/admin/audits?per_page=50')
+        ->assertOk()
+        ->json('data.*.created_at');
+
+    expect($dates)->not->toBeEmpty()
+        ->and($dates)->toBe(collect($dates)->sortDesc()->values()->all());
+});
+
 it('rejeita colunas de ordenação inválidas em auditorias', function (): void {
     $admin = User::factory()->admin()->create();
 

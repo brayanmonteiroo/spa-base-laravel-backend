@@ -56,7 +56,7 @@ final class IndexAuditRequest extends FormRequest
     /**
      * Coluna de ordenação.
      */
-    public function sortColumn(string $default = 'id'): string
+    public function sortColumn(string $default = 'created_at'): string
     {
         $sort = $this->validated('sort');
 

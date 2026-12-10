@@ -14,6 +14,7 @@ use App\Http\Resources\RoleResource;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\PermissionCatalog;
+use App\Support\StablePaginationOrder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -46,7 +47,11 @@ final class RoleController extends Controller
                     $query->where('name', 'ilike', $term);
                 },
             )
-            ->orderBy($request->sortColumn(), $request->sortDirection())
+            ->tap(fn ($query) => StablePaginationOrder::apply(
+                $query,
+                $request->sortColumn(),
+                $request->sortDirection(),
+            ))
             ->paginate($request->perPage());
 
         return RoleResource::collection($roles);

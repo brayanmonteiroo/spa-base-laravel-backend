@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\IndexAuditRequest;
 use App\Http\Resources\AuditDetailResource;
 use App\Http\Resources\AuditResource;
+use App\Support\StablePaginationOrder;
 use Carbon\Carbon;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use OwenIt\Auditing\Models\Audit;
@@ -50,7 +51,11 @@ final class AuditController extends Controller
                     Carbon::parse((string) $to)->endOfDay(),
                 ),
             )
-            ->orderBy($request->sortColumn(), $request->sortDirection())
+            ->tap(fn ($query) => StablePaginationOrder::apply(
+                $query,
+                $request->sortColumn(),
+                $request->sortDirection(),
+            ))
             ->paginate($request->perPage());
 
         return AuditResource::collection($audits);

@@ -224,6 +224,25 @@ it('ordena usuários por e-mail descendente', function (): void {
     expect($emails)->toBe(collect($emails)->sortDesc()->values()->all());
 });
 
+it('desempata ordenação de usuários por id', function (): void {
+    $admin = User::factory()->admin()->create();
+    $first = User::factory()->create([
+        'name' => 'Mesmo Nome',
+        'email' => 'mesmo-a@spa-base.test',
+    ]);
+    $second = User::factory()->create([
+        'name' => 'Mesmo Nome',
+        'email' => 'mesmo-b@spa-base.test',
+    ]);
+
+    $ids = $this->actingAs($admin)
+        ->getJson('/api/admin/users?sort=name&direction=asc&q=Mesmo%20Nome&per_page=50')
+        ->assertOk()
+        ->json('data.*.id');
+
+    expect($ids)->toBe([$first->id, $second->id]);
+});
+
 it('filtra usuários pela busca', function (): void {
     $admin = User::factory()->admin()->create();
     User::factory()->create([
